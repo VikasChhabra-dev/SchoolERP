@@ -1,0 +1,36 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "base": {
+      "env": { "EXPO_PUBLIC_APP_VARIANT": "all", "APP_VARIANT": "all" }
+    },
+    "development": {
+      "extends": "base",
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "extends": "base",
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    },
+    "production": {
+      "extends": "base",
+      "autoIncrement": true,
+      "android": { "buildType": "app-bundle" }
+    },
+    "production-student": {
+      "extends": "production",
+      "env": { "EXPO_PUBLIC_APP_VARIANT": "student", "APP_VARIANT": "student" }
+    },
+    "production-parent": {
+      "extends": "production",
+      "env": { "EXPO_PUBLIC_APP_VARIANT": "parent", "APP_VARIANT": "parent" }
+    },
+    "production-teacher": {
+      "extends": "production",
+      "env": { "EXPO_PUBLIC_APP_VARIANT": "teacher", "APP_VARIANT": "teacher" }
+    }
+  },
+  "submit": { "production": {} }
+}

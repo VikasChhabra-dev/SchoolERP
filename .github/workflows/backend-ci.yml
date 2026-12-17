@@ -1,0 +1,29 @@
+name: backend-ci
+on:
+  push: { paths: ["backend/**"] }
+  pull_request: { paths: ["backend/**"] }
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: school_erp }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release
+        env:
+          TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=postgres
+      - name: Verify migrations apply to a clean database
+        run: |
+          dotnet tool install --global dotnet-ef --version "10.*"
+          dotnet ef database update -p src/SchoolERP.Infrastructure -s src/SchoolERP.API
+        env:
+          ConnectionStrings__Postgres: Host=localhost;Database=school_erp;Username=postgres;Password=postgres

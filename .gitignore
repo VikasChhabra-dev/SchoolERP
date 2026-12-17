@@ -1,0 +1,13 @@
+.env
+**/bin/
+**/obj/
+**/node_modules/
+**/.next/
+**/.expo/
+*.user
+.vs/
+.idea/
+appsettings.Production.json
+
+# Local file storage and ASP.NET Data Protection keys (encrypt gateway secrets) — never commit
+**/storage/
