@@ -1,0 +1,55 @@
+# Local development stack. Secrets come from .env (copy .env.example); never commit .env.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: school_erp
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      TZ: UTC
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d school_erp"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}"]
+    ports: ["6379:6379"]
+    volumes: [redisdata:/data]
+
+  api:
+    build: ./backend
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=school_erp;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Redis: redis:6379,password=${REDIS_PASSWORD}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-dev-only-signing-key-change-me-0123456789abcdef}
+      Security__TokenHashKey: ${TOKEN_HASH_KEY:-dev-only-token-hash-key-change-me-0123456789abcdef}
+      Storage__LocalRoot: /data/storage
+      # Encryption keys for payment gateway secrets: keep this volume (and back it up). Losing it means re-entering gateway keys.
+      DataProtection__KeysPath: /data/keys
+      Payments__PublicBaseUrl: ${PUBLIC_API_URL:-http://localhost:5080}
+      Notifications__Push__ExpoAccessToken: ${EXPO_ACCESS_TOKEN:-}
+      # Trust X-Forwarded-For only from the admin-web container network.
+      ReverseProxy__TrustedNetworks__0: 172.16.0.0/12
+    volumes: [filestore:/data/storage, dpkeys:/data/keys]
+    ports: ["5080:8080"]
+
+  admin-web:
+    build: ./admin-web
+    depends_on: [api]
+    environment:
+      BACKEND_URL: http://api:8080
+    ports: ["3000:3000"]
+
+volumes:
+  dpkeys:
+  filestore:
+  pgdata:
+  redisdata:
